@@ -1,7 +1,8 @@
 from sqlmodel import SQLModel,Relationship,  Field  # SQLModel specifically build for python
 from typing import Optional
+from pydantic import field_validator
 from datetime import datetime, timezone
-import uuid
+from uuid import UUID, uuid4
 import sqlalchemy as sa
 """
 Only classes with table=True are database tables managed by Alembic. 
@@ -12,15 +13,28 @@ By default, SQLModel automatically converts your PascalCase class name (Team) in
 """
 # 1.Shared properties (used by all models whent it comes to reviews)
 class ReviewBase(SQLModel):
-    play_name:str = Field(index=True)
-    reviewer_name:str
-    rating: int=Field(ge=1,le=5)
-    comment:str
+    #product_id: int = Field(gt=0, description="ID of the item being reviewed")
+    play_name:str = Field(index=True, description="play name of the product being reviewed")
+    reviewer_name:str = Field( description="reviewer name of the product being reviewed")
+    #user_id: UUID = Field(index=True,description="Supabase Auth User UUID")
+    rating: int = Field(ge=1, le=5, description="Rating between 1 and 5")
+    comment:Optional[str] = Field(default=None, max_length=1000)
 
+    @field_validator("comment")
+    @classmethod
+    def strip_whitespace(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None:
+            v = v.strip()
+            if len(v) == 0:
+                return None
+        return v
 # 2. Database table model:Review (includes primary key)
 class Review(ReviewBase, table=True):
-    id : Optional[int] =Field(default=None,primary_key=True) # Optional here means and the instanciation time with new key word, but should be created automatically in the relational database
-    created_at:datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    __tablename__ = "reviews"
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    
 
 # 3. Input schema Review Create (what the client sends in POST)
 class ReviewCreate(ReviewBase):
@@ -29,13 +43,14 @@ class ReviewCreate(ReviewBase):
 # this could be called ReviewPublic as well
 
 class ReviewPublic(ReviewBase):
-    id: int
-    created_at:datetime
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
 
 # fields that can be updated
 class ReviewUpdate(SQLModel):
     rating:  Optional[int] =Field(default=None,ge=1,le=5) 
-    comment: Optional[str] = None
+    comment: Optional[str] = Field(default=None, max_length=1000)
 
 
 ##extended tables that was  not part of the class
@@ -129,13 +144,13 @@ class UserProfileBase(SQLModel):
 class UserProfile(UserProfileBase, table=True):
     __tablename__ = "user_profiles" ## this instead of creating "userprofile" table, we will rathere create "user_profiles"
 
-    id: uuid.UUID = Field(primary_key=True, foreign_key="auth.users.id")
+    id: UUID = Field(primary_key=True, foreign_key="auth.users.id")
     email: str = Field(index=True, unique=True)
 
 
 class UserProfilePublic(UserProfileBase):
     """Output schema for GET/PATCH /profiles/me."""
-    id: uuid.UUID
+    id: UUID
     email: str
 
 

@@ -46,6 +46,13 @@ def root():
     return {"message":"Welcome to CINE WOURI API"}
 
 
+
+
+##########################################################
+## All routes defined below are note directly meant for the current project
+## but could be userd in a larger project that handle profiles and user
+##Actually, the below routes could serve in a service for which i'm doing/learning all this for
+#########################################################
 # --- TEAMS ---
 @app.post("/teams/", response_model=TeamPublic)
 def create_team(team: TeamCreate, session: SessionDep): # session: SessionDep  is needed for database access

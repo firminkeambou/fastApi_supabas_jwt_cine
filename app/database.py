@@ -1,6 +1,6 @@
 import os
 from sqlmodel import Session,create_engine
-from typing import Annotated #this bundles the type hint and the FastAPI dependency metadata together into a single variable (SessionDep)
+from typing import Annotated, Generator #this bundles the type hint and the FastAPI dependency metadata together into a single variable (SessionDep)
 from fastapi import Depends
 from dotenv import load_dotenv
 load_dotenv()
@@ -29,10 +29,10 @@ engine = create_engine(
     ""Create all tables defined by SQLModel Class""
     SQLModel.metadata.create_all(engine)   # metadata always check if the tables exists or not before proceeding to their creation
 
-## get info about seeion pooling """
-
-def get_session():
-    """Unscoped session (connects as 'postgres' with BYPASSRLS for admin/public routes)."""
+## get info about session pooling """
+## provides a session then yield it to the end point
+def get_session()-> Generator[Session, None, None]:
+    """(connects as 'postgres' with BYPASSRLS for admin/public routes)."""
     with Session(engine) as session:
         yield session 
 # Reusable dependency annotation for FastAPI routes

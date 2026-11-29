@@ -2,6 +2,7 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import  pool
 from sqlmodel import SQLModel
+from uuid import UUID, uuid4
 ## free added above section
 from logging.config import fileConfig
 from sqlalchemy import engine_from_config

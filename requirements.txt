@@ -8,3 +8,5 @@ pyjwt
 PyJWT[crypto]
 pytest
 httpx2
+pydantic
+psycopg2-binary
