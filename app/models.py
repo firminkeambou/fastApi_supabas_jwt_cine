@@ -1,8 +1,9 @@
-from sqlmodel import SQLModel,Relationship,  Field  # SQLModel specifically build for python
+from sqlmodel import SQLModel,Relationship,Field # SQLModel specifically build for python
 from typing import Optional
 from pydantic import field_validator
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
+from enum import Enum
 import sqlalchemy as sa
 """
 Only classes with table=True are database tables managed by Alembic. 
@@ -52,8 +53,50 @@ class ReviewUpdate(SQLModel):
     rating:  Optional[int] =Field(default=None,ge=1,le=5) 
     comment: Optional[str] = Field(default=None, max_length=1000)
 
+#### part 2 Models for handling orders and stats related======================================
+#####################
+# OrderStatus (Enum) -> preparing, picked_up, in_transit, delivered
+# this like creating constants
+class OrderStatus(str, Enum):
+    PREPARING = "preparing"
+    PICKED_UP = "picked_up"
+    IN_TRANSIT = "in_transit"
+    DELIVERED = "delivered"
 
-##extended tables that was  not part of the class
+# Database table for Orders
+class OrderBase(SQLModel):
+    customer_name: str
+    delivery_address: str
+    items: str
+class Order(OrderBase, table=True):
+    __tablename__ = "orders"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    status: OrderStatus = Field(default=OrderStatus.PREPARING)
+    created_at: datetime =  Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime =  Field(default_factory=lambda: datetime.now(timezone.utc))
+
+# Schema for creating a new order
+class OrderCreate(OrderBase):
+    pass
+
+# Schema for updating an order's status
+class OrderUpdate(SQLModel):
+    status: Optional[OrderStatus] = None
+    delivery_address: Optional[str] = None
+
+class OrderPublic(OrderBase):
+    """Output schema for GET/POST responses."""
+    id: int
+    status: OrderStatus 
+    created_at: datetime 
+    updated_at: datetime
+class StatusLog(SQLModel ):
+    order_id: int
+    old_status: str
+    new_status: str
+    changed_at: datetime
+
+##extended tables that was  not part of the tutorial
 ###################################################
 ##################################################
 
@@ -133,7 +176,7 @@ sa.Table(
     sa.Column("id", sa.Uuid, primary_key=True),
     schema="auth",
     extend_existing=True,
-    info={"skip_autogenerate": True},  # <-- Tells Alembic: reference only, never create/drop
+    info={"skip_autogenerate": True},  # <-- Tells Alembic: reference only, never create/drop, in case it generates it, delete from the generated script before running "alembic upgrade head"
     )
 AUTH_USERS_FK = "auth.users.id"
     

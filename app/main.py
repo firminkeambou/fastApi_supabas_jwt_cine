@@ -17,6 +17,8 @@ from models import  (Review,ReviewCreate,ReviewPublic,ReviewUpdate,Hero,
     TeamCreate,
     TeamPublic,TeamUpdate,UserProfilePublic,UserProfileUpdate,UserProfile)
 from routes.reviews import router as reviews_router
+from routes.orders import router as orders_router
+from routes.stats import router as stats_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -40,11 +42,17 @@ app = FastAPI(
 )
 ####### adding routes declared in other modules
 app.include_router(reviews_router)
+app.include_router(orders_router)
+app.include_router(stats_router)
 
 @app.get("/")
 def root():
     return {"message":"Welcome to CINE WOURI API"}
 
+
+@app.get("/health",tags=["health"])
+def health_check():
+    return {"message":"ok"}
 
 
 

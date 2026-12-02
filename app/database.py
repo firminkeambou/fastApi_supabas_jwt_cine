@@ -30,7 +30,7 @@ engine = create_engine(
     SQLModel.metadata.create_all(engine)   # metadata always check if the tables exists or not before proceeding to their creation
 
 ## get info about session pooling """
-## provides a session then yield it to the end point
+## provides a session then yield it to the end
 def get_session()-> Generator[Session, None, None]:
     """(connects as 'postgres' with BYPASSRLS for admin/public routes)."""
     with Session(engine) as session:

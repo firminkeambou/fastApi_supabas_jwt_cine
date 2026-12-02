@@ -1,26 +1,14 @@
-import os
-from dotenv import load_dotenv
-from sqlalchemy import  pool
-from sqlmodel import SQLModel
-from uuid import UUID, uuid4
-## free added above section
 from logging.config import fileConfig
+
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
+from sqlmodel import SQLModel
+from app.models import Team, Hero,Order, UserProfile
 from alembic import context
-# 1. Load .env variables
-load_dotenv()
-# 2. Import ALL models so Alembic detects them
-from app.models import Team, Hero, Review  # noqa ,, User
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-
-# 3. Override sqlalchemy.url in alembic.ini with DIRECT_URL (Port 5432)
-direct_url = os.getenv("DIRECT_URL")
-if not direct_url:
-    raise ValueError("DIRECT_URL is not set for Alembic migrations")
-config.set_main_option("sqlalchemy.url", direct_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -33,19 +21,12 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 target_metadata = SQLModel.metadata
 
+
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
 
-def include_object(object, name, type_, reflected, compare_to):
-    # 1. Skip stub tables marked as external references
-    if getattr(object, "info", {}).get("skip_autogenerate"):
-        return False
-    # 2. Ignore Supabase's internal schemas ('auth', 'storage', etc.)
-    if getattr(object, "schema", None) not in (None, "public"):
-        return False
-    return True
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
@@ -65,7 +46,6 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        include_object=include_object,  # <-- Add this line
     )
 
     with context.begin_transaction():
@@ -87,8 +67,7 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata,
-            include_object=include_object,  # <-- Filters out auth.users & Supabase schemas
+            connection=connection, target_metadata=target_metadata
         )
 
         with context.begin_transaction():
